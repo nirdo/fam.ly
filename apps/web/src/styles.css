@@ -400,6 +400,9 @@ legend + * { clear: both; }
 .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sec-head h2 { font-size: 20px; }
 .sec-head .summary { font: 700 12px var(--mono); color: var(--muted); }
+.sec-actions { display: flex; align-items: center; gap: 10px; }
+.calendar-link { display: inline-flex; align-items: center; gap: 4px; font: 700 12px var(--mono); text-decoration: none; }
+.calendar-link svg { width: 16px; height: 16px; }
 .title-count { display: flex; align-items: center; gap: 8px; }
 .count-badge {
   min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px; background: var(--tomato); border: 2px solid var(--ink);

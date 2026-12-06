@@ -2,7 +2,7 @@ import { formatMoment, formatTime, formatWindow, oldestReviewableDay, wallDate }
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Avatar } from "../components/Avatar";
-import { ExitIcon, XIcon } from "../components/Icons";
+import { CalendarIcon, ExitIcon, XIcon } from "../components/Icons";
 import { useUserId } from "../lib/auth";
 import { carState, newIdempotencyKey, type Activity as CarActivity } from "../lib/cars";
 import {
@@ -350,7 +350,10 @@ function CarTiles({ group, names }: { group: Group; names: Map<string, string> }
     <section className="sec cars-sec" aria-label="Cars">
       <div className="sec-head">
         <h2>Cars</h2>
-        {cars.length > 0 && <span className="summary">{free === 0 ? "No cars free" : free === 1 ? "1 car free" : `${free} cars free`}</span>}
+        <div className="sec-actions">
+          {cars.length > 0 && <span className="summary">{free === 0 ? "No cars free" : free === 1 ? "1 car free" : `${free} cars free`}</span>}
+          <Link to="/calendar" className="calendar-link"><CalendarIcon />Calendar</Link>
+        </div>
       </div>
       {body}
     </section>
