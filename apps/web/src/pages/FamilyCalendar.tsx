@@ -300,7 +300,7 @@ function Plans({ group }: { group: Group }) {
             {FILTERS.map((f) => (
               <button key={f.id} aria-pressed={selectedFilters.has(f.id)} onClick={() => togglePlanFilter(f.id)}>{f.label}</button>
             ))}
-            <button aria-pressed={showCarBookings} onClick={toggleCarBookings}>Car bookings</button>
+            <button aria-pressed={showCarBookings} onClick={toggleCarBookings}>Cars</button>
           </div>
           <div className="list-card">
             {loading && <p className="empty">Loading plans…</p>}
