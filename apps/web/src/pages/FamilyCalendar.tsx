@@ -14,13 +14,13 @@ import { menuDay } from "./MenuDetail";
 import { nights, stayGuests } from "./Stays";
 
 type Group = NonNullable<ReturnType<typeof useCurrentGroup>["group"]>;
-type Filter = "all" | "event" | "meal";
+type PlanFilter = "event" | "meal" | "stay";
 const DAYS = 14;
 const PREVIEW = 4;
-const FILTERS: Array<{ id: Filter; label: string }> = [
-  { id: "all", label: "All" },
+const FILTERS: Array<{ id: PlanFilter; label: string }> = [
   { id: "event", label: "Events" },
   { id: "meal", label: "Meals" },
+  { id: "stay", label: "Stays" },
 ];
 
 interface PlanRow {
@@ -33,6 +33,7 @@ interface PlanRow {
   sub: string;
   needs: string | null;
   people: string[];
+  carBooking: boolean;
   to: string;
 }
 
@@ -68,6 +69,7 @@ function usePlans(group: Group) {
           .filter(Boolean).join(" · "),
         needs: me?.state === "invited" ? "You're invited" : null,
         people: e.event_participant.filter((p) => p.state === "attending").map((p) => nameOf(p.user_id)),
+        carBooking: !!e.reservation_id,
         to: `/family/events/${e.id}`,
       });
     }
@@ -80,6 +82,7 @@ function usePlans(group: Group) {
       sub: m.items.split("\n").map((l) => l.trim()).filter(Boolean).join(", "),
       needs: hasAccepted(m, uid) || !stillOpenToAccept(m.menu_date, new Date(), tz) ? null : "Needs your OK",
       people: m.menu_acceptance.filter((a) => a.version === m.version).map((a) => nameOf(a.user_id)),
+      carBooking: false,
       to: `/family/menus/${m.id}`,
     });
   }
@@ -94,13 +97,13 @@ function usePlans(group: Group) {
         key: `s-${st.id}-a`, day: st.arrives, sort: "00:01", t: "Arrive", kind: "stay",
         title: `${who} ${st.arrives === st.leaves ? (many ? "visit" : "visits") : many ? "arrive" : "arrives"}`,
         sub: [st.from_place ? `From ${st.from_place}` : null, n ? `Staying ${n} night${n === 1 ? "" : "s"}` : null].filter(Boolean).join(" · "),
-        needs: null, people, to: `/family/stays/${st.id}`,
+        needs: null, people, carBooking: false, to: `/family/stays/${st.id}`,
       });
     }
     if (st.leaves !== st.arrives && st.leaves >= today && st.leaves <= days[DAYS - 1]!) {
       rows.push({
         key: `s-${st.id}-l`, day: st.leaves, sort: "00:02", t: "Leave", kind: "stay", title: `${who} ${many ? "leave" : "leaves"}`,
-        sub: st.from_place ? `Back to ${st.from_place}` : "", needs: null, people, to: `/family/stays/${st.id}`,
+        sub: st.from_place ? `Back to ${st.from_place}` : "", needs: null, people, carBooking: false, to: `/family/stays/${st.id}`,
       });
     }
   }
@@ -222,7 +225,13 @@ function Plans({ group }: { group: Group }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "todos" ? "todos" : params.get("view") === "stays" ? "stays" : "plans";
-  const filter = (["event", "meal"].includes(params.get("filter") ?? "") ? params.get("filter") : "all") as Filter;
+  const rawFilter = params.get("filter");
+  const selectedFilters = new Set<PlanFilter>(rawFilter === null
+    ? FILTERS.map((f) => f.id)
+    : rawFilter === "none"
+      ? []
+      : rawFilter.split(",").filter((f): f is PlanFilter => f === "event" || f === "meal" || f === "stay"));
+  const showCarBookings = params.get("carBookings") !== "hide";
   const { rows, today, days, loading, error } = usePlans(group);
   const from = days.includes(params.get("from") ?? "") ? params.get("from")! : today;
   const todos = useTodos(group);
@@ -231,8 +240,29 @@ function Plans({ group }: { group: Group }) {
     if (v === null) next.delete(k); else next.set(k, v);
     setParams(next, { replace: true });
   };
+  const setPlanFilters = (nextFilters: Set<PlanFilter>) => {
+    const next = new URLSearchParams(params);
+    if (nextFilters.size === FILTERS.length) next.delete("filter");
+    else next.set("filter", nextFilters.size ? [...nextFilters].join(",") : "none");
+    setParams(next, { replace: true });
+  };
+  const togglePlanFilter = (id: PlanFilter) => {
+    const next = new Set(selectedFilters);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setPlanFilters(next);
+  };
+  const toggleCarBookings = () => set("carBookings", showCarBookings ? "hide" : null);
+  const selectAll = () => {
+    const next = new URLSearchParams(params);
+    next.delete("filter");
+    next.delete("carBookings");
+    setParams(next, { replace: true });
+  };
 
-  const shown = rows.filter((r) => r.day >= from && (filter === "all" || r.kind === filter));
+  const allTypesSelected = selectedFilters.size === FILTERS.length;
+  const allSelected = allTypesSelected && showCarBookings;
+  const matchesFilter = (r: PlanRow) => allTypesSelected || selectedFilters.has(r.kind);
+  const shown = rows.filter((r) => r.day >= from && matchesFilter(r) && (showCarBookings || !r.carBooking));
   const preview = shown.slice(0, PREVIEW);
 
   return (
@@ -266,9 +296,11 @@ function Plans({ group }: { group: Group }) {
       ) : view === "plans" ? (
         <>
           <div className="filters" role="group" aria-label="Filter">
+            <button aria-pressed={allSelected} onClick={selectAll}>All</button>
             {FILTERS.map((f) => (
-              <button key={f.id} aria-pressed={filter === f.id} onClick={() => set("filter", f.id === "all" ? null : f.id)}>{f.label}</button>
+              <button key={f.id} aria-pressed={selectedFilters.has(f.id)} onClick={() => togglePlanFilter(f.id)}>{f.label}</button>
             ))}
+            <button aria-pressed={showCarBookings} onClick={toggleCarBookings}>Car bookings</button>
           </div>
           <div className="list-card">
             {loading && <p className="empty">Loading plans…</p>}
