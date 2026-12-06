@@ -1,4 +1,5 @@
 import { useCurrentGroup, useMembers } from "../lib/queries";
+import { memberColorClass } from "../lib/memberColor";
 
 /**
  * Initials for a member ("Maya Carter" → "MC", "Aman" → "AM"). When two people in the family would
@@ -18,19 +19,23 @@ export function initials(name: string, family: readonly string[] = []): string {
   return (name.trim().split(/\s+/)[0] ?? "?").slice(0, 2).toUpperCase();
 }
 
-/** Sun, tomato, mint or lilac, fixed per name (stable hash) so a member keeps one colour everywhere. */
+/** Fallback color for people without a saved family member color. */
 export function colourOf(name: string): number {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % 4;
 }
 
-export function Avatar({ name, size, children }: { name: string; size?: "sm" | "md" | "lg"; children?: React.ReactNode }) {
+export function Avatar({ name, userId, size, children }: {
+  name: string; userId?: string | null; size?: "sm" | "md" | "lg"; children?: React.ReactNode;
+}) {
   const { group } = useCurrentGroup();
   const members = useMembers(group?.id ?? "");
   const family = members.data?.map((m) => m.display_name) ?? [];
+  const memberColor = members.data?.find((m) => userId ? m.user_id === userId : m.display_name === name)?.member_color;
   return (
-    <span className={`avatar c${colourOf(name)}${size ? ` ${size}` : ""}`} aria-hidden="true">
+    <span className={`avatar ${memberColor ? memberColorClass(memberColor) : `c${colourOf(name)}`}${size ? ` ${size}` : ""}`}
+          aria-hidden="true">
       {initials(name, family)}
       {children}
     </span>

@@ -51,11 +51,15 @@ export function useMembers(groupId: string) {
       const profiles = unwrap(
         await supabase
           .from("profile")
-          .select("user_id, display_name")
+          .select("user_id, display_name, member_color")
           .in("user_id", members.map((m) => m.user_id)),
       );
-      const names = new Map(profiles.map((p) => [p.user_id, p.display_name]));
-      return members.map((m) => ({ ...m, display_name: names.get(m.user_id) || "Unnamed" }));
+      const profilesById = new Map(profiles.map((p) => [p.user_id, p]));
+      return members.map((m) => ({
+        ...m,
+        display_name: profilesById.get(m.user_id)?.display_name || "Unnamed",
+        member_color: profilesById.get(m.user_id)?.member_color || "sun",
+      }));
     },
   });
 }

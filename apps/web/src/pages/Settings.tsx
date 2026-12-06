@@ -4,7 +4,8 @@ import { ChevronRight } from "../components/Icons";
 import { NotificationSettings } from "../components/NotificationSettings";
 import { YourData } from "../components/YourData";
 import { useUserId } from "../lib/auth";
-import { useAction, useCurrentGroup, useMembers } from "../lib/queries";
+import { MEMBER_COLORS, memberColorClass, type MemberColor } from "../lib/memberColor";
+import { useAction, useCurrentGroup, useMembers, useProfile } from "../lib/queries";
 import { messageOf, unwrap } from "../lib/rpc";
 import { useWorkHours } from "../lib/status";
 import { CURRENT_GROUP_KEY, save } from "../lib/storage";
@@ -18,6 +19,9 @@ export function Settings() {
   if (!group) return null;
   return (
     <div className="stack settings">
+      <h2 className="eyebrow">YOUR COLOR</h2>
+      <MemberColorSetting familyName={group.name} />
+
       <h2 className="eyebrow">NOTIFICATIONS</h2>
       <NotificationSettings />
 
@@ -61,6 +65,37 @@ export function Settings() {
       <h2 className="eyebrow">FAMILY</h2>
       <LeaveFamily groupId={group.id} groupName={group.name} />
       <DeleteFamily groupId={group.id} groupName={group.name} pending={!!group.deletion_requested_at} />
+    </div>
+  );
+}
+
+function MemberColorSetting({ familyName }: { familyName: string }) {
+  const ui = useUI();
+  const profile = useProfile();
+  const saveColor = useAction(
+    async (color: MemberColor) => unwrap(await supabase.rpc("rpc_update_member_color", { p_member_color: color })),
+    [["profile"], ["members"]],
+  );
+  const selected = profile.data?.member_color;
+
+  return (
+    <div className="set-card">
+      <div className="set-block">
+        <span className="set-title">Calendar color</span>
+        <p className="set-sub">Your family sees this color on your car bookings.</p>
+        <div className="member-color-choices" role="group" aria-label="Choose your calendar color">
+          {MEMBER_COLORS.map((color) => (
+            <button key={color.value} type="button" className="member-color-choice"
+                    aria-label={color.label} aria-pressed={selected === color.value}
+                    disabled={!profile.data || saveColor.isPending}
+                    onClick={() => saveColor.mutate(color.value, { onSuccess: () => ui.toast("Calendar color saved") })}>
+              <span className={memberColorClass(color.value)} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        {saveColor.error && <p className="error" role="alert">{messageOf(saveColor.error)}</p>}
+        {selected && <p className="set-sub">Shared with everyone in {familyName}.</p>}
+      </div>
     </div>
   );
 }

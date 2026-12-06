@@ -451,14 +451,14 @@ isOneToOne: false
                   ]
                 },"profile": {
                   Row: {
-                    "adult_attested_at": string | null,"created_at": string,"display_name": string,"time_zone": string,"user_id": string
+                    "adult_attested_at": string | null,"created_at": string,"display_name": string,"member_color": string,"time_zone": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "adult_attested_at"?: string | null,"created_at"?: string,"display_name"?: string,"time_zone"?: string,"user_id": string
+                    "adult_attested_at"?: string | null,"created_at"?: string,"display_name"?: string,"member_color"?: string,"time_zone"?: string,"user_id": string
                   }
                   Update: {
-                    "adult_attested_at"?: string | null,"created_at"?: string,"display_name"?: string,"time_zone"?: string,"user_id"?: string
+                    "adult_attested_at"?: string | null,"created_at"?: string,"display_name"?: string,"member_color"?: string,"time_zone"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -782,6 +782,9 @@ isOneToOne: false
                            },
 "rpc_update_notification_settings":
 { Args: { "p_push_enabled": boolean,"p_quiet_end": string,"p_quiet_start": string }; Returns: undefined
+                           },
+"rpc_update_member_color":
+{ Args: { "p_member_color": string }; Returns: undefined
                            },
 "rpc_update_profile":
 { Args: { "p_display_name": string,"p_time_zone"?: string }; Returns: undefined

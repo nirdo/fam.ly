@@ -49,7 +49,7 @@ export function PersonSheet({ groupId, timeZone, userId }: { groupId: string; ti
   return (
     <Sheet label={`${name}`} onClose={ui.close}>
       <div className="person-head">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} userId={userId} size="lg" />
         <span className="who-text">
           <span className="n">{name}{userId === me ? " (you)" : ""}</span>
           <StatusLine status={status} timeZone={timeZone} now={now} />

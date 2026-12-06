@@ -193,13 +193,14 @@ export function ScheduleSheet({ groupId, timeZone: tz, vehicleId }: { groupId: s
       key: b.id,
       start: b.startsAt,
       to: `/bookings/${b.id}`,
+      userId: b.ownerId,
       who: names.get(b.ownerId) ?? "Former member",
       label: b.ownerId === uid ? "You" : (names.get(b.ownerId) ?? "Former member"),
       text: formatWindow(b.startsAt, b.endsAt, now, tz)
         + (b.status === "in_use_reported" ? (dueBack(b) < now ? " · overdue" : ` · out now, back ${formatTime(dueBack(b), tz)}`) : ""),
     })),
     ...view.maintenance.map((m) => ({
-      key: m.id, start: m.startsAt, to: `/cars/${car.id}`, who: "", label: "Maintenance",
+      key: m.id, start: m.startsAt, to: `/cars/${car.id}`, userId: null, who: "", label: "Maintenance",
       text: formatWindow(m.startsAt, m.endsAt, now, tz) + (m.reason ? ` · ${m.reason}` : ""),
     })),
   ].sort((a, b) => a.start.getTime() - b.start.getTime());
@@ -214,7 +215,7 @@ export function ScheduleSheet({ groupId, timeZone: tz, vehicleId }: { groupId: s
         {rows.length === 0 && <p className="sched-empty">No upcoming bookings.</p>}
         {rows.map((r) => (
           <Link key={r.key} to={r.to} className="sched-row">
-            {r.who ? <Avatar name={r.who} size="md" /> : <span className="avatar md" style={{ background: "var(--off)" }} aria-hidden="true">—</span>}
+            {r.who ? <Avatar name={r.who} userId={r.userId} size="md" /> : <span className="avatar md" style={{ background: "var(--off)" }} aria-hidden="true">—</span>}
             <span className="text"><span className="who">{r.label}</span><span className="when">{r.text}</span></span>
           </Link>
         ))}

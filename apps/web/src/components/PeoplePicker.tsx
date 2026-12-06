@@ -14,7 +14,7 @@ export function PeoplePicker(props: {
         return (
           <button key={m.user_id} type="button" className="pick-person" aria-pressed={on}
                   onClick={() => props.onChange(on ? props.selected.filter((id) => id !== m.user_id) : [...props.selected, m.user_id])}>
-            <Avatar name={m.display_name} />
+            <Avatar name={m.display_name} userId={m.user_id} />
             {m.display_name.split(/\s+/)[0]}
           </button>
         );

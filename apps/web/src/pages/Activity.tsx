@@ -119,7 +119,7 @@ function Feed({ group }: { group: Group }) {
               const body = (
                 <>
                   <time className="when" dateTime={row.created_at} title={formatMoment(created, now, tz)}>{formatTime(created, tz)}</time>
-                  <Avatar name={(row.actor_id && names.get(row.actor_id)) || "?"} size="md" />
+                  <Avatar name={(row.actor_id && names.get(row.actor_id)) || "?"} userId={row.actor_id} size="md" />
                   <span className={`what${warn ? " warn" : ""}`}>{warn && <span aria-hidden="true">⚠ </span>}{text}</span>
                 </>
               );

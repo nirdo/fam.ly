@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronLeft, ChevronRight, PlusIcon } from "../components/Icons";
+import { memberColorClass } from "../lib/memberColor";
 import { useCalendar, useCurrentGroup, useMembers, useVehicles } from "../lib/queries";
 import { messageOf } from "../lib/rpc";
 
@@ -19,6 +20,7 @@ interface Item extends Interval {
   id: string;
   kind: "booking" | "maintenance";
   vehicleId: string;
+  ownerId: string | null;
   label: string;
   out: boolean;
 }
@@ -42,12 +44,14 @@ function CalendarBody({ group }: { group: Group }) {
   const cal = useCalendar(group.id, range.start, range.end);
 
   const names = new Map(members.data?.map((m) => [m.user_id, m.display_name]));
+  const memberColors = new Map(members.data?.map((m) => [m.user_id, m.member_color]));
   const carNames = new Map(vehicles.data?.map((v) => [v.id, v.name]));
   const items: Item[] = [
     ...(cal.data?.bookings ?? []).map((b) => ({
       id: b.id,
       kind: "booking" as const,
       vehicleId: b.vehicle_id,
+      ownerId: b.owner_id,
       startsAt: new Date(b.starts_at!),
       endsAt: new Date(b.ends_at!),
       label: names.get(b.owner_id) ?? "Former member",
@@ -57,6 +61,7 @@ function CalendarBody({ group }: { group: Group }) {
       id: m.id,
       kind: "maintenance" as const,
       vehicleId: m.vehicle_id,
+      ownerId: null,
       startsAt: new Date(m.starts_at!),
       endsAt: new Date(m.ends_at!),
       label: m.reason ? `Maintenance · ${m.reason}` : "Maintenance",
@@ -89,14 +94,14 @@ function CalendarBody({ group }: { group: Group }) {
       {cal.isPending && <p>Loading…</p>}
       {cal.isError && <p className="error">{messageOf(cal.error)}</p>}
       {cal.data && mode === "day" && (
-        <DayView date={date} tz={tz} cars={cars} items={items} carNames={carNames} isToday={date === today} />
+        <DayView date={date} tz={tz} cars={cars} items={items} carNames={carNames} memberColors={memberColors} isToday={date === today} />
       )}
       {cal.data && mode === "week" && (
         <div className="subscroll stack">
           {days.map((d) => (
             <section key={d} className="card stack">
               <h2>{dayTitle(d, today, tz)}</h2>
-              <SegmentList segments={segmentsForDay(items, dayBounds(d, tz))} tz={tz} carNames={carNames} />
+              <SegmentList segments={segmentsForDay(items, dayBounds(d, tz))} tz={tz} carNames={carNames} memberColors={memberColors} />
             </section>
           ))}
         </div>
@@ -144,6 +149,7 @@ function DayView(props: {
   cars: Array<{ id: string; name: string }>;
   items: Item[];
   carNames: Map<string, string>;
+  memberColors: Map<string, string>;
   isToday: boolean;
 }) {
   const bounds = dayBounds(props.date, props.tz);
@@ -197,8 +203,14 @@ function DayView(props: {
                   </>
                 );
                 // Height follows the duration but never less than the text needs (short bookings grow).
-                const style = { top: s.from * 24 * HOUR_PX, minHeight: Math.max((s.to - s.from) * 24 * HOUR_PX, 30) };
-                const cls = `cal-block ${s.item.kind}${s.item.out ? " out" : ""}`;
+                const style = {
+                  top: s.from * 24 * HOUR_PX,
+                  minHeight: Math.max((s.to - s.from) * 24 * HOUR_PX, 30),
+                };
+                const personColor = s.item.kind === "booking"
+                  ? ` ${memberColorClass(props.memberColors.get(s.item.ownerId ?? ""))}`
+                  : "";
+                const cls = `cal-block ${s.item.kind}${s.item.out ? " out" : ""}${personColor}`;
                 const label = `${car.name}, ${s.item.label}, ${range}${overdue ? ", overdue, not confirmed back" : s.item.out ? ", out now" : ""}`;
                 return s.item.kind === "booking"
                   ? <Link key={s.item.id} to={`/bookings/${s.item.id}`} className={cls} style={style} aria-label={label}>{body}</Link>
@@ -218,7 +230,7 @@ function DayView(props: {
 
 const HOUR_PX = 48;
 
-function SegmentList(props: { segments: DaySegment<Item>[]; tz: string; carNames: Map<string, string> }) {
+function SegmentList(props: { segments: DaySegment<Item>[]; tz: string; carNames: Map<string, string>; memberColors: Map<string, string> }) {
   if (props.segments.length === 0) return <p className="muted">Nothing booked.</p>;
   const time = (d: Date) => formatTime(d, props.tz);
   return (
@@ -226,6 +238,9 @@ function SegmentList(props: { segments: DaySegment<Item>[]; tz: string; carNames
       {props.segments.map((s) => {
         const text = (
           <>
+            {s.item.kind === "booking" && (
+              <span className={`calendar-color-dot ${memberColorClass(props.memberColors.get(s.item.ownerId ?? ""))}`} aria-hidden="true" />
+            )}
             <strong>
               {s.continuesFromPreviousDay ? "↤ " : ""}
               {time(s.start)}–{s.continuesToNextDay ? "24:00" : time(s.end)}

@@ -102,7 +102,7 @@ function WhoIsWhere({ group, dateLine }: { group: Group; dateLine: string }) {
             return (
               <button key={p.user_id} className="member" aria-label={`${first}: ${detail}`}
                       onClick={() => ui.open({ kind: "person", userId: p.user_id })}>
-                <Avatar name={p.display_name} size="lg">
+                <Avatar name={p.display_name} userId={p.user_id} size="lg">
                   {badge && <span className={`state-badge${badge === "WORK" ? " work" : ""}`}>{badge}</span>}
                 </Avatar>
                 <span className="name">{first}</span>
