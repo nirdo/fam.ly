@@ -111,13 +111,11 @@ function longDate(date: string, tz: string): string {
     .format(dayBounds(date, tz).start);
 }
 
-/** Monday–Sunday of the week containing `date`; tapping a day jumps to it. Today is marked in words for screen readers. */
+/** Seven days starting at `date`; tapping a day jumps to it. Today is marked in words for screen readers. */
 function WeekStrip(props: { date: string; today: string; tz: string; onPick: (d: string) => void }) {
   const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: props.tz, ...o }).format(dayBounds(d, props.tz).start);
-  const weekday = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(fmt(props.date, { weekday: "short" }));
-  const monday = addDays(props.date, -Math.max(weekday, 0));
-  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const week = Array.from({ length: 7 }, (_, i) => addDays(props.date, i));
   return (
     <div className="week-strip" role="group" aria-label="Choose a day">
       {week.map((d) => (
