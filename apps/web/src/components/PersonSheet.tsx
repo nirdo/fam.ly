@@ -53,6 +53,7 @@ export function PersonSheet({ groupId, timeZone, userId }: { groupId: string; ti
         <span className="who-text">
           <span className="n">{name}{userId === me ? " (you)" : ""}</span>
           <StatusLine status={status} timeZone={timeZone} now={now} />
+          {status.sleepingAwayTonight && <span className="pill">Sleeping away tonight</span>}
         </span>
       </div>
       <div className="person-facts">

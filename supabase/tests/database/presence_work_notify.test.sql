@@ -1,7 +1,7 @@
 -- Migration 018: I'm Leaving presence, work hours, notification categories, booking pushes, reopening tasks.
 -- (now() is fixed for the whole test.)
 begin;
-select plan(35);
+select plan(37);
 
 \ir _fixtures.psql
 
@@ -20,21 +20,25 @@ $$;
 -- I'm Leaving / I'm Home
 -------------------------------------------------------------------------------
 select pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
+select is((public.rpc_set_sleeping_at_home('00000000-0000-0000-0000-00000000000a', false) ->> 'sleeping_at_home'), 'false',
+  'night plan can be marked away');
+select is((select sleeping_at_home from public.member_presence where user_id = '00000000-0000-0000-0000-0000000000a1'), false,
+  'family can read the night plan');
 select throws_ok($$ select public.rpc_set_presence('00000000-0000-0000-0000-00000000000a', true) $$,
   '22023', 'activity_required', 'leaving needs to say what for');
 select throws_ok($$ select public.rpc_set_presence('00000000-0000-0000-0000-00000000000a', true, 'cinema') $$,
-  '22023', 'invalid_activity', 'only Drive, Gym, Padel or Errand');
+  '22023', 'invalid_activity', 'only Drive, Gym, School or Errand');
 select throws_ok($$ select public.rpc_set_presence('00000000-0000-0000-0000-00000000000b', true, 'gym') $$,
   'P0002', 'not_found', 'not in another family');
 select is((public.rpc_set_presence('00000000-0000-0000-0000-00000000000a', true, 'gym', true)) ->> 'state', 'out',
   'Asha leaves for the gym');
-select is((public.rpc_set_presence('00000000-0000-0000-0000-00000000000a', true, 'padel')) ->> 'state', 'out',
+select is((public.rpc_set_presence('00000000-0000-0000-0000-00000000000a', true, 'school')) ->> 'state', 'out',
   'a second tap while out is a quiet update');
 select pg_temp.logout();
 
 select is((select count(*) from public.notification_outbox where event_type = 'presence.left'), 1::bigint,
   'one departure event, however many taps');
-select is((select activity from public.member_presence where user_id = '00000000-0000-0000-0000-0000000000a1'), 'padel',
+select is((select activity from public.member_presence where user_id = '00000000-0000-0000-0000-0000000000a1'), 'school',
   'the activity can be corrected while out');
 select app.process_outbox(100);
 select is(pg_temp.deliveries('presence.left'), array['00000000-0000-0000-0000-0000000000a2'],
@@ -60,8 +64,8 @@ select is((select count(*) from public.notification_outbox where event_type = 'p
 select is((select activity from public.member_presence where user_id = '00000000-0000-0000-0000-0000000000a1'), null,
   'home clears the activity');
 select app.process_outbox(100);
-select is((select body from public.dispatch_claim_deliveries(50) where tag = 'presence.home'), 'Back from padel',
-  'the home push says where they were');
+select is((select body from public.dispatch_claim_deliveries(50) where tag = 'presence.home'), 'Back home',
+  'the home push gives a general return message');
 
 -------------------------------------------------------------------------------
 -- Leaving in a booked car records the activity too

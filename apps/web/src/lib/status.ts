@@ -1,17 +1,17 @@
-import { activeShift, dueBack, nextAction, type Interval } from "@famly/domain";
+import { activeShift, dueBack, nextAction, wallDate, type Interval } from "@famly/domain";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentType } from "react";
-import { BagIcon, CarIcon, DumbbellIcon, RacketIcon } from "../components/Icons";
+import { BagIcon, CarIcon, DumbbellIcon, SchoolIcon } from "../components/Icons";
 import { toBooking, type Activity as CarActivity, type OutingRow } from "./cars";
 import { unwrap } from "./rpc";
 import { supabase } from "./supabase";
 
 /** What "I'm Leaving" is for (founder, 2026-11-07). */
-export type Activity = "drive" | "gym" | "padel" | "errand";
+export type Activity = "drive" | "gym" | "school" | "errand";
 export const ACTIVITIES: Array<{ id: Activity; label: string; Icon: ComponentType<{ className?: string }> }> = [
   { id: "drive", label: "Drive", Icon: CarIcon },
   { id: "gym", label: "Gym", Icon: DumbbellIcon },
-  { id: "padel", label: "Padel", Icon: RacketIcon },
+  { id: "school", label: "School", Icon: SchoolIcon },
   { id: "errand", label: "Errand", Icon: BagIcon },
 ];
 export const activityLabel = (a: string | null | undefined) => ACTIVITIES.find((x) => x.id === a)?.label ?? null;
@@ -26,7 +26,7 @@ export function usePresence(groupId: string) {
       unwrap(
         await supabase
           .from("member_presence")
-          .select("user_id, state, activity, has_house_key, changed_at, plan_id, plan_title, place")
+          .select("user_id, state, activity, has_house_key, changed_at, plan_id, plan_title, place, sleeping_at_home, sleeping_for")
           .eq("group_id", groupId),
       ),
   });
@@ -47,10 +47,10 @@ export type Presence = NonNullable<ReturnType<typeof usePresence>["data"]>[numbe
 export type WorkRow = NonNullable<ReturnType<typeof useWorkHours>["data"]>[number];
 
 export type MemberStatus =
-  | { kind: "car"; outing: OutingRow; carName: string | null; dueBack: Date; overdue: boolean }
-  | { kind: "out"; activity: Activity | null; plan: { id: string | null; title: string; place: string | null } | null; since: Date; hasKey: boolean }
-  | { kind: "work"; shift: Interval }
-  | { kind: "home" };
+  | { kind: "car"; outing: OutingRow; carName: string | null; dueBack: Date; overdue: boolean; sleepingAwayTonight: boolean }
+  | { kind: "out"; activity: Activity | null; plan: { id: string | null; title: string; place: string | null } | null; since: Date; hasKey: boolean; sleepingAwayTonight: boolean }
+  | { kind: "work"; shift: Interval; sleepingAwayTonight: boolean }
+  | { kind: "home"; sleepingAwayTonight: boolean };
 
 /**
  * Where someone is, from what they've said (never tracked): out on a trip they reported leaving for,
@@ -67,6 +67,8 @@ export function memberStatus(args: {
   timeZone: string;
 }): MemberStatus {
   const { userId, activity, now } = args;
+  const p = args.presence;
+  const sleepingAwayTonight = !!p && p.sleeping_for === wallDate(now, args.timeZone) && !p.sleeping_at_home;
   const outing = activity?.outings.find((o) => o.owner_id === userId && o.status === "departed");
   if (outing && activity) {
     const row = outing.reservation_id ? activity.bookings.find((b) => b.id === outing.reservation_id) : undefined;
@@ -74,14 +76,13 @@ export function memberStatus(args: {
     const due = row
       ? dueBack(toBooking(row, activity))
       : new Date(outing.expected_return_at ?? outing.planned_return);
-    return { kind: "car", outing, carName, dueBack: due, overdue: due < now };
+    return { kind: "car", outing, carName, dueBack: due, overdue: due < now, sleepingAwayTonight };
   }
-  const p = args.presence;
   if (p?.state === "out" && (p.activity || p.plan_title)) {
     return {
       kind: "out", activity: (p.activity as Activity | null) ?? null,
       plan: p.plan_title ? { id: p.plan_id, title: p.plan_title, place: p.place } : null,
-      since: new Date(p.changed_at), hasKey: !!p.has_house_key,
+      since: new Date(p.changed_at), hasKey: !!p.has_house_key, sleepingAwayTonight,
     };
   }
   const shift = args.work?.starts && args.work.ends
@@ -94,9 +95,9 @@ export function memberStatus(args: {
         .filter((o) => o.owner_id === userId && o.home_reported_at)
         .map((o) => new Date(o.home_reported_at!).getTime()),
     ];
-    if (Math.max(...homeTimes) < shift.startsAt.getTime()) return { kind: "work", shift };
+    if (Math.max(...homeTimes) < shift.startsAt.getTime()) return { kind: "work", shift, sleepingAwayTonight };
   }
-  return { kind: "home" };
+  return { kind: "home", sleepingAwayTonight };
 }
 
 /** The signed-in person's booked trip they can say they're leaving on right now, if any. */

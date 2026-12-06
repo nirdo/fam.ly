@@ -385,7 +385,7 @@ legend + * { clear: both; }
 .leave-opt svg { width: 34px; height: 34px; stroke-width: 1.9; }
 .leave-opt.drive { background: var(--sky); }
 .leave-opt.gym { background: var(--mint); }
-.leave-opt.padel { background: var(--sun); }
+.leave-opt.school { background: var(--sun); }
 .leave-opt.errand { background: var(--lilac); }
 .sheet .toggles { border: 2px solid var(--ink); border-radius: 16px; overflow: hidden; }
 

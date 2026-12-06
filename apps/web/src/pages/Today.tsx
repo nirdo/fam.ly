@@ -97,7 +97,7 @@ function WhoIsWhere({ group, dateLine }: { group: Group; dateLine: string }) {
         <div className="who-grid" style={people.length === 5 ? { gridTemplateColumns: "repeat(5, minmax(0, 1fr))" } : undefined}>
           {people.map((p) => {
             const first = p.user_id === uid ? "You" : p.display_name.split(/\s+/)[0]!;
-            const detail = describe(p.status, now, tz);
+            const detail = `${describe(p.status, now, tz)}${p.status.sleepingAwayTonight ? " · Sleeping away tonight" : ""}`;
             const badge = p.status.kind === "car" || p.status.kind === "out" ? "OUT" : p.status.kind === "work" ? "WORK" : null;
             return (
               <button key={p.user_id} className="member" aria-label={`${first}: ${detail}`}

@@ -26,6 +26,7 @@ export function LeaveSheet({ groupId, timeZone, outingId }: { groupId: string; t
   const carName = trip && activity.data ? carNameFor(trip, activity.data, vehicles.data ?? []) : null;
   const [withCar, setWithCar] = useState(true);
   const [hasKey, setHasKey] = useState(false);
+  const [sleepingAtHome, setSleepingAtHome] = useState(true);
   const [key] = useState(newIdempotencyKey);
   const taking = !!(trip && carName && withCar);
   // Your plans for the rest of today (founder, 2026-11-12): leave for one and the family sees its "where".
@@ -43,6 +44,7 @@ export function LeaveSheet({ groupId, timeZone, outingId }: { groupId: string; t
 
   const leaveForPlan = useAction(
     async (p: PlanTime) => {
+      unwrap(await supabase.rpc("rpc_set_sleeping_at_home", { p_group_id: groupId, p_sleeping_at_home: sleepingAtHome }));
       const o = tripFor(p);
       if (o) {
         return unwrap(await supabase.rpc("rpc_report_left", {
@@ -56,6 +58,7 @@ export function LeaveSheet({ groupId, timeZone, outingId }: { groupId: string; t
 
   const leave = useAction(
     async (a: Activity) => {
+      unwrap(await supabase.rpc("rpc_set_sleeping_at_home", { p_group_id: groupId, p_sleeping_at_home: sleepingAtHome }));
       if (taking && trip) {
         return unwrap(await supabase.rpc("rpc_report_left", {
           p_outing_id: trip.id, p_idempotency_key: key, p_activity: a, ...(hasKey ? { p_has_house_key: true } : {}),
@@ -81,6 +84,7 @@ export function LeaveSheet({ groupId, timeZone, outingId }: { groupId: string; t
     <Sheet label="I'm Leaving" onClose={ui.close}>
       <h2>Where Are You Off To?</h2>
       <div className="toggles">
+        <ToggleRow title="I'm sleeping at home" sub="Your family can see tonight's plan" on={sleepingAtHome} onChange={setSleepingAtHome} />
         {trip && carName && (
           <ToggleRow title={`Taking ${carName}`} on={withCar} onChange={setWithCar}
                      sub={`Your booking ${formatWindow(new Date(trip.planned_start), new Date(trip.planned_return), now, timeZone)}`} />

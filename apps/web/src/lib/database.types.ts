@@ -291,14 +291,14 @@ isOneToOne: false
                   ]
                 },"member_presence": {
                   Row: {
-                    "activity": string | null,"changed_at": string,"group_id": string,"has_house_key": boolean | null,"place": string | null,"plan_id": string | null,"plan_title": string | null,"state": string,"user_id": string
+                    "activity": string | null,"changed_at": string,"group_id": string,"has_house_key": boolean | null,"place": string | null,"plan_id": string | null,"plan_title": string | null,"sleeping_at_home": boolean,"sleeping_for": string | null,"state": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity"?: string | null,"changed_at"?: string,"group_id": string,"has_house_key"?: boolean | null,"place"?: string | null,"plan_id"?: string | null,"plan_title"?: string | null,"state": string,"user_id": string
+                    "activity"?: string | null,"changed_at"?: string,"group_id": string,"has_house_key"?: boolean | null,"place"?: string | null,"plan_id"?: string | null,"plan_title"?: string | null,"sleeping_at_home"?: boolean,"sleeping_for"?: string | null,"state": string,"user_id": string
                   }
                   Update: {
-                    "activity"?: string | null,"changed_at"?: string,"group_id"?: string,"has_house_key"?: boolean | null,"place"?: string | null,"plan_id"?: string | null,"plan_title"?: string | null,"state"?: string,"user_id"?: string
+                    "activity"?: string | null,"changed_at"?: string,"group_id"?: string,"has_house_key"?: boolean | null,"place"?: string | null,"plan_id"?: string | null,"plan_title"?: string | null,"sleeping_at_home"?: boolean,"sleeping_for"?: string | null,"state"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -758,6 +758,9 @@ isOneToOne: false
                            },
 "rpc_set_presence":
 { Args: { "p_activity"?: string,"p_group_id": string,"p_has_house_key"?: boolean,"p_out": boolean }; Returns: Json
+                           },
+"rpc_set_sleeping_at_home":
+{ Args: { "p_group_id": string,"p_sleeping_at_home": boolean }; Returns: Json
                            },
 "rpc_set_vehicle_active":
 { Args: { "p_active": boolean,"p_vehicle_id": string }; Returns: undefined

@@ -132,6 +132,15 @@ export const DumbbellIcon = (p: P) => (
   </Svg>
 );
 
+/** School: a graduation cap. */
+export const SchoolIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m2.5 9 9.5-5 9.5 5-9.5 5z" />
+    <path d="M6 11v5c3.8 2.7 8.2 2.7 12 0v-5M21.5 9v6" />
+    <circle cx="21.5" cy="16.5" r="1" />
+  </Svg>
+);
+
 /** Padel: a round paddle and a ball. */
 export const RacketIcon = (p: P) => (
   <Svg {...p}>
