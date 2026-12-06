@@ -418,11 +418,11 @@ legend + * { clear: both; }
 .sq-btn svg { width: 16px; height: 16px; stroke-width: 2.6; }
 .wait-primary { height: 34px; min-height: 0; padding: 0 14px; border-radius: 10px; font-size: 14px; }
 .all-clear { border: 2px dashed var(--ink); border-radius: 16px; padding: 16px; font-weight: 600; font-size: 15px; text-align: center; }
-/* Cars sits straight under Waiting For You (founder, 2026-11-12). Waiting takes the leftover height so there's
-   no empty band at the bottom: the Add Task tile under the last card stretches into it. */
-.wait-sec { flex: 1 0 auto; }
+/* Keep Cars centered in the space below Waiting For You, with Add Task anchored at the bottom. */
+.wait-sec { flex: none; }
+.cars-sec { flex: 1; justify-content: center; }
 .add-task {
-  flex: 1 0 46px; min-height: 46px; border: 2px dashed var(--ink); border-radius: 16px; display: flex; align-items: center;
+  flex: none; min-height: 46px; margin-top: auto; border: 2px dashed var(--ink); border-radius: 16px; display: flex; align-items: center;
   justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none;
 }
 .add-task:active { background: var(--card); }

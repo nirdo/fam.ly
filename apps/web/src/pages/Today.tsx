@@ -46,8 +46,9 @@ function TodayBody({ group }: { group: Group }) {
     <div className="tab-screen today">
       <WhoIsWhere group={group} dateLine={dateLine} />
       <Waiting group={group} names={names} />
-      <CarTiles group={group} names={names} />
       {members.isError && <p className="error">{messageOf(members.error)}</p>}
+      <CarTiles group={group} names={names} />
+      <Link to="/family/tasks/new" className="add-task"><span className="plus" aria-hidden="true">+</span>Add Task</Link>
     </div>
   );
 }
@@ -296,7 +297,6 @@ function Waiting({ group, names }: { group: Group; names: Map<string, string> })
       {items.length > 2 && <Link to="/family?view=todos" className="more-link">{items.length - 2} more in Plans</Link>}
       {!loading && items.length === 0 && <div className="all-clear">All clear. Nothing needs you right now.</div>}
       {error && <p className="error" role="alert">{messageOf(error)}</p>}
-      <Link to="/family/tasks/new" className="add-task"><span className="plus" aria-hidden="true">+</span>Add Task</Link>
     </section>
   );
 }
