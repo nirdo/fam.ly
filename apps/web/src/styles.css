@@ -421,8 +421,9 @@ legend + * { clear: both; }
 /* Keep Cars centered in the space below Waiting For You, with Add Task anchored at the bottom. */
 .wait-sec { flex: none; }
 .cars-sec { flex: 1; justify-content: center; }
+.today-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: auto; }
 .add-task {
-  flex: none; min-height: 46px; margin-top: auto; border: 2px dashed var(--ink); border-radius: 16px; display: flex; align-items: center;
+  flex: none; min-height: 46px; border: 2px dashed var(--ink); border-radius: 16px; display: flex; align-items: center;
   justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none;
 }
 .add-task:active { background: var(--card); }

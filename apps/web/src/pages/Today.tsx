@@ -48,7 +48,10 @@ function TodayBody({ group }: { group: Group }) {
       <Waiting group={group} names={names} />
       {members.isError && <p className="error">{messageOf(members.error)}</p>}
       <CarTiles group={group} names={names} />
-      <Link to="/family/tasks/new" className="add-task"><span className="plus" aria-hidden="true">+</span>Add Task</Link>
+      <div className="today-actions">
+        <Link to="/family/tasks/new" className="add-task"><span className="plus" aria-hidden="true">+</span>Add Task</Link>
+        <Link to="/family/create" className="add-task"><span className="plus" aria-hidden="true">+</span>Add Plan</Link>
+      </div>
     </div>
   );
 }
