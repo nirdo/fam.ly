@@ -2,7 +2,7 @@ import { addDays, dayBounds, formatTime, occurrences, repeatLabel, segmentsForDa
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { AvatarStack } from "../components/Avatar";
 import { StayCalendar } from "../components/StayCalendar";
-import { CheckIcon, PlusIcon } from "../components/Icons";
+import { CheckIcon, ChevronLeft, ChevronRight, PlusIcon } from "../components/Icons";
 import { useUserId } from "../lib/auth";
 import {
   hasAccepted, stillOpenToAccept, useAction, useCurrentGroup, useFamilyEvents, useFamilyMenus, useFamilyTasks, useMembers, useStays,
@@ -23,6 +23,16 @@ const FILTERS: Array<{ id: PlanFilter; label: string }> = [
   { id: "stay", label: "Stays" },
 ];
 
+function mondayOf(day: string): string {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}
+function isDateKey(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 interface PlanRow {
   key: string;
   day: string;
@@ -38,21 +48,22 @@ interface PlanRow {
 }
 
 /** Events (one row per day they touch) and menus for the next two weeks, in day and time order. */
-function usePlans(group: Group) {
+function usePlans(group: Group, rangeStart?: string) {
   const tz = group.time_zone;
   const uid = useUserId();
   const today = wallDate(new Date(), tz);
-  const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i));
-  const events = useFamilyEvents(group.id, dayBounds(today, tz).start, dayBounds(days[DAYS - 1]!, tz).end);
-  const menus = useFamilyMenus(group.id, today);
-  const stays = useStays(group.id, today);
+  const start = rangeStart ?? today;
+  const days = Array.from({ length: DAYS }, (_, i) => addDays(start, i));
+  const events = useFamilyEvents(group.id, dayBounds(start, tz).start, dayBounds(days[DAYS - 1]!, tz).end);
+  const menus = useFamilyMenus(group.id, start);
+  const stays = useStays(group.id, start);
   const members = useMembers(group.id);
   const names = new Map(members.data?.map((m) => [m.user_id, m.display_name]));
   const nameOf = (id: string) => names.get(id) ?? "Former member";
 
   const rows: PlanRow[] = [];
   // Repeating plans become one item per time they happen in the two weeks.
-  const twoWeeks = { startsAt: dayBounds(today, tz).start, endsAt: dayBounds(days[DAYS - 1]!, tz).end };
+  const twoWeeks = { startsAt: dayBounds(start, tz).start, endsAt: dayBounds(days[DAYS - 1]!, tz).end };
   const items = (events.data ?? []).flatMap((e) =>
     occurrences({ ...e, startsAt: new Date(e.starts_at), endsAt: new Date(e.ends_at), repeatUntil: e.repeat_until }, twoWeeks, tz)
       .map((o) => ({ ...e, startsAt: o.startsAt, endsAt: o.endsAt, occurrence: o.date })));
@@ -92,7 +103,7 @@ function usePlans(group: Group) {
     const n = nights(st.arrives, st.leaves);
     const people = st.guest_names;
     const many = st.guest_names.length + (st.other_guests ? 1 : 0) > 1 || /,| and |&/.test(st.other_guests ?? "");
-    if (st.arrives >= today && st.arrives <= days[DAYS - 1]!) {
+    if (st.arrives >= start && st.arrives <= days[DAYS - 1]!) {
       rows.push({
         key: `s-${st.id}-a`, day: st.arrives, sort: "00:01", t: "Arrive", kind: "stay",
         title: `${who} ${st.arrives === st.leaves ? (many ? "visit" : "visits") : many ? "arrive" : "arrives"}`,
@@ -100,7 +111,7 @@ function usePlans(group: Group) {
         needs: null, people, carBooking: false, to: `/family/stays/${st.id}`,
       });
     }
-    if (st.leaves !== st.arrives && st.leaves >= today && st.leaves <= days[DAYS - 1]!) {
+    if (st.leaves !== st.arrives && st.leaves >= start && st.leaves <= days[DAYS - 1]!) {
       rows.push({
         key: `s-${st.id}-l`, day: st.leaves, sort: "00:02", t: "Leave", kind: "stay", title: `${who} ${many ? "leave" : "leaves"}`,
         sub: st.from_place ? `Back to ${st.from_place}` : "", needs: null, people, carBooking: false, to: `/family/stays/${st.id}`,
@@ -123,6 +134,15 @@ function dayName(day: string, today: string, tz: string) {
 function dayDate(day: string, tz: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" })
     .format(dayBounds(day, tz).start).replace(",", "");
+}
+function weekLabel(start: string, tz: string) {
+  const end = addDays(start, 6);
+  const fmt = (day: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: tz, ...options }).format(dayBounds(day, tz).start);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return sameMonth
+    ? `${fmt(start, { day: "numeric" })}–${fmt(end, { day: "numeric", month: "short", year: "numeric" })}`
+    : `${fmt(start, { day: "numeric", month: "short" })} – ${fmt(end, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
 function PlanRowView({ r }: { r: PlanRow }) {
@@ -225,6 +245,11 @@ function Plans({ group }: { group: Group }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "todos" ? "todos" : params.get("view") === "stays" ? "stays" : "plans";
+  const today = wallDate(new Date(), tz);
+  const currentWeek = mondayOf(today);
+  const weekParam = params.get("week");
+  const weekStart = isDateKey(weekParam) ? mondayOf(weekParam) : currentWeek;
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const rawFilter = params.get("filter");
   const selectedFilters = new Set<PlanFilter>(rawFilter === null
     ? FILTERS.map((f) => f.id)
@@ -232,8 +257,10 @@ function Plans({ group }: { group: Group }) {
       ? []
       : rawFilter.split(",").filter((f): f is PlanFilter => f === "event" || f === "meal" || f === "stay"));
   const showCarBookings = params.get("carBookings") !== "hide";
-  const { rows, today, days, loading, error } = usePlans(group);
-  const from = days.includes(params.get("from") ?? "") ? params.get("from")! : today;
+  const { rows, days, loading, error } = usePlans(group, weekStart);
+  const from = days.includes(params.get("from") ?? "")
+    ? params.get("from")!
+    : weekDays.includes(today) ? today : weekStart;
   const todos = useTodos(group);
   const set = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
@@ -252,6 +279,18 @@ function Plans({ group }: { group: Group }) {
     setPlanFilters(next);
   };
   const toggleCarBookings = () => set("carBookings", showCarBookings ? "hide" : null);
+  const changeWeek = (nextWeek: string) => {
+    const next = new URLSearchParams(params);
+    if (nextWeek === currentWeek) next.delete("week"); else next.set("week", nextWeek);
+    next.delete("from");
+    setParams(next, { replace: true });
+  };
+  const jumpToToday = () => {
+    const next = new URLSearchParams(params);
+    next.delete("week");
+    next.delete("from");
+    setParams(next, { replace: true });
+  };
   const selectAll = () => {
     const next = new URLSearchParams(params);
     next.delete("filter");
@@ -271,8 +310,15 @@ function Plans({ group }: { group: Group }) {
         <h1>Plans</h1>
         <Link to="/family/create" className="new-pill press"><PlusIcon />New</Link>
       </div>
-      {view !== "stays" && <div className="day-strip" role="group" aria-label="Show plans from">
-        {days.slice(0, 7).map((d) => {
+      {view !== "stays" && <>
+      <div className="plans-week-nav" aria-label="Choose a week">
+        <button className="week-arrow" aria-label="Previous week" onClick={() => changeWeek(addDays(weekStart, -7))}><ChevronLeft /></button>
+        <span className="week-range">{weekStart === currentWeek ? "This week" : weekLabel(weekStart, tz)}</span>
+        <button className="today-shortcut" onClick={jumpToToday}>Today</button>
+        <button className="week-arrow" aria-label="Next week" onClick={() => changeWeek(addDays(weekStart, 7))}><ChevronRight /></button>
+      </div>
+      <div className="day-strip" role="group" aria-label="Show plans from">
+        {weekDays.map((d) => {
           const date = dayBounds(d, tz).start;
           const has = rows.some((r) => r.day === d);
           return (
@@ -284,7 +330,8 @@ function Plans({ group }: { group: Group }) {
             </button>
           );
         })}
-      </div>}
+      </div>
+      </>}
       <div className="seg three" role="group" aria-label="Show">
         <button aria-pressed={view === "plans"} onClick={() => set("view", null)}>Plans · {shown.length}</button>
         <button aria-pressed={view === "todos"} onClick={() => set("view", "todos")}>To-Dos · {todos.open.length}</button>
