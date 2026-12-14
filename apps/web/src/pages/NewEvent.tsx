@@ -52,6 +52,7 @@ function PlainEvent({ group }: { group: Group }) {
       heading="New Event"
       groupName={group.name}
       timeZone={tz}
+      endOneHourAfterStart
       me={me}
       members={members.data ?? []}
       initial={{

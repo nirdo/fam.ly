@@ -16,6 +16,14 @@ export interface EventValues {
   repeatUntil: string;
 }
 
+function oneHourLater(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return "";
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]) + 60));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+}
+
 const REPEAT_OPTIONS = [
   { id: "", label: "Doesn't repeat" },
   { id: "daily", label: "Every day" },
@@ -44,6 +52,8 @@ export function EventForm(props: {
   me: string;
   /** Booking-linked events take their times from the booking. */
   lockTimes?: boolean;
+  /** For a new event, changing the start resets the end to one hour later. */
+  endOneHourAfterStart?: boolean;
   submitLabel: string;
   busy: boolean;
   error: string | null;
@@ -89,7 +99,14 @@ export function EventForm(props: {
             <label>
               <span>From <span className="muted">({props.timeZone})</span></span>
               <input type="datetime-local" required step={900} value={v.start}
-                     onChange={(e) => set("start", e.target.value)} />
+                     onChange={(e) => {
+                       const start = e.target.value;
+                       if (props.endOneHourAfterStart) {
+                         setV((old) => ({ ...old, start, end: oneHourLater(start) || old.end }));
+                       } else {
+                         set("start", start);
+                       }
+                     }} />
             </label>
             <label>
               Until
